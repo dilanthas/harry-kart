@@ -15,7 +15,7 @@
     <xs:complexType name="laneType">
         <xs:simpleContent>
             <xs:extension base="xs:integer">
-                <xs:attribute type="xs:integer" name="number" use="optional"/>
+                <xs:attribute type="xs:integer" name="number" use="required"/>
             </xs:extension>
         </xs:simpleContent>
     </xs:complexType>
@@ -23,7 +23,7 @@
         <xs:sequence>
             <xs:element type="laneType" name="lane" maxOccurs="unbounded" minOccurs="4"/>
         </xs:sequence>
-        <xs:attribute type="xs:integer" name="number" use="optional"/>
+        <xs:attribute type="xs:integer" name="number" use="required"/>
     </xs:complexType>
     <xs:complexType name="powerUpsType">
         <xs:sequence>
