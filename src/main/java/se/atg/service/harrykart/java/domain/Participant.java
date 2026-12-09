@@ -8,19 +8,17 @@ public record Participant(String name, double baseSpeed, List<Double> powerUpsBy
     public Optional<Double> totalTime(int numberOfLoops, double loopLengthMeters) {
         double speed = baseSpeed;
         double totalTime = 0.0;
+        for (int i = 0; i < numberOfLoops; i++) {
+            if (speed <= 0) return Optional.empty();
 
-        for (int loopNumber = 1; loopNumber <= numberOfLoops; loopNumber++) {
-            if (speed <= 0.0) {
-                return Optional.empty();
-            }
             totalTime += loopLengthMeters / speed;
-
-            int powerUpIndex = loopNumber - 1;
-            if (powerUpIndex < powerUpsByLoop.size()) {
-                speed += powerUpsByLoop.get(powerUpIndex);
-            }
+            speed += powerUpAt(i);
         }
-
         return Optional.of(totalTime);
+
+    }
+
+    private double powerUpAt(int index) {
+        return index < powerUpsByLoop.size() ? powerUpsByLoop.get(index) : 0.0;
     }
 }
