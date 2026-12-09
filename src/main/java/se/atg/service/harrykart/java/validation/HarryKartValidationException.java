@@ -7,7 +7,11 @@ public class HarryKartValidationException extends RuntimeException {
     private final List<String> errors;
 
     public HarryKartValidationException(List<String> errors) {
-        super(String.join("; ", errors));
+        this(errors, null);
+    }
+
+    public HarryKartValidationException(List<String> errors, Throwable cause) {
+        super(String.join("; ", errors), cause);
         this.errors = errors;
     }
 
