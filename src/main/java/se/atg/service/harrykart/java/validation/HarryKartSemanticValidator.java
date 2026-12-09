@@ -11,10 +11,18 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Checks that values which are known to be present (see HarryKartStructuralValidator)
  * are also sensible: ranges, counts, uniqueness, and cross-references between loops and lanes.
+ *
+ * Every field that later gets converted via BigInteger.intValue() (lane/loop numbers, used as
+ * Set/Map keys) must be bound-checked here using native BigInteger comparisons BEFORE that
+ * conversion ever happens, anywhere - intValue() silently truncates to the low-order 32 bits
+ * for a BigInteger outside the int range, so an unbounded value like 4294967297 would otherwise
+ * wrap around to 1 and be indistinguishable from a legitimately declared lane/loop numbered 1.
  */
 @Component
 public class HarryKartSemanticValidator {
@@ -22,6 +30,7 @@ public class HarryKartSemanticValidator {
     private static final int MIN_PARTICIPANTS = 4;
     private static final int MAX_PARTICIPANTS = 100;
     private static final int MAX_NUMBER_OF_LOOPS = 100;
+    private static final int MAX_LANE_NUMBER = 100;
 
     public List<String> validate(HarryKartType input) {
         List<ParticipantType> participants = input.getStartList().getParticipant();
@@ -32,7 +41,7 @@ public class HarryKartSemanticValidator {
         errors.addAll(validateNumberOfLoops(input.getNumberOfLoops()));
         errors.addAll(validateParticipantCount(participants));
         errors.addAll(validateParticipants(participants));
-        errors.addAll(validateLoopCount(loops, input.getNumberOfLoops()));
+        errors.addAll(validateLoopNumbers(loops, input.getNumberOfLoops()));
         errors.addAll(validateLoops(loops, participantLanes));
         return errors;
     }
@@ -74,8 +83,8 @@ public class HarryKartSemanticValidator {
         List<String> errors = new ArrayList<>();
         String prefix = "participant[" + index + "]";
 
-        if (!isPositive(participant.getLane())) {
-            errors.add(prefix + ".lane must be a positive integer");
+        if (!isValidIndex(participant.getLane(), MAX_LANE_NUMBER)) {
+            errors.add(prefix + ".lane must be a positive integer no greater than " + MAX_LANE_NUMBER);
         } else if (!seenLanes.add(participant.getLane().intValue())) {
             errors.add(prefix + ".lane " + participant.getLane() + " is a duplicate - each participant must have a unique lane");
         }
@@ -93,16 +102,25 @@ public class HarryKartSemanticValidator {
         return errors;
     }
 
-    private List<String> validateLoopCount(List<LoopType> loops, BigInteger numberOfLoops) {
+    private List<String> validateLoopNumbers(List<LoopType> loops, BigInteger numberOfLoops) {
         if (!isPositive(numberOfLoops)) {
             return List.of();
         }
-        int expectedLoopCount = numberOfLoops.intValue() - 1;
-        if (loops.size() == expectedLoopCount) {
+
+        Set<Integer> expectedLoopNumbers = IntStream.range(1, numberOfLoops.intValue())
+                .boxed()
+                .collect(Collectors.toSet());
+        Set<Integer> actualLoopNumbers = loops.stream()
+                .map(LoopType::getNumber)
+                .filter(number -> isValidIndex(number, MAX_NUMBER_OF_LOOPS))
+                .map(BigInteger::intValue)
+                .collect(Collectors.toSet());
+
+        if (actualLoopNumbers.equals(expectedLoopNumbers)) {
             return List.of();
         }
-        return List.of("powerUps must contain exactly " + expectedLoopCount
-                + " loop(s) for numberOfLoops=" + numberOfLoops + ", but found " + loops.size());
+        return List.of("powerUps must contain exactly one loop for each of " + expectedLoopNumbers
+                + ", but found " + actualLoopNumbers);
     }
 
     private List<String> validateLoops(List<LoopType> loops, Set<Integer> participantLanes) {
@@ -118,8 +136,8 @@ public class HarryKartSemanticValidator {
         List<String> errors = new ArrayList<>();
         String prefix = "powerUps.loop[" + index + "]";
 
-        if (!isPositive(loop.getNumber())) {
-            errors.add(prefix + ".number must be a positive integer");
+        if (!isValidIndex(loop.getNumber(), MAX_NUMBER_OF_LOOPS)) {
+            errors.add(prefix + ".number must be a positive integer no greater than " + MAX_NUMBER_OF_LOOPS);
         } else if (!seenLoopNumbers.add(loop.getNumber().intValue())) {
             errors.add(prefix + ".number " + loop.getNumber() + " is a duplicate loop number");
         }
@@ -143,8 +161,8 @@ public class HarryKartSemanticValidator {
         List<String> errors = new ArrayList<>();
         String prefix = loopPrefix + ".lane[" + index + "]";
 
-        if (!isPositive(lane.getNumber())) {
-            errors.add(prefix + ".number must be a positive integer");
+        if (!isValidIndex(lane.getNumber(), MAX_LANE_NUMBER)) {
+            errors.add(prefix + ".number must be a positive integer no greater than " + MAX_LANE_NUMBER);
             return errors;
         }
 
@@ -162,7 +180,7 @@ public class HarryKartSemanticValidator {
     private static Set<Integer> lanesOf(List<ParticipantType> participants) {
         Set<Integer> lanes = new HashSet<>();
         for (ParticipantType participant : participants) {
-            if (isPositive(participant.getLane())) {
+            if (isValidIndex(participant.getLane(), MAX_LANE_NUMBER)) {
                 lanes.add(participant.getLane().intValue());
             }
         }
@@ -171,5 +189,9 @@ public class HarryKartSemanticValidator {
 
     private static boolean isPositive(BigInteger value) {
         return value.signum() > 0;
+    }
+
+    private static boolean isValidIndex(BigInteger value, int max) {
+        return value.signum() > 0 && value.compareTo(BigInteger.valueOf(max)) <= 0;
     }
 }
