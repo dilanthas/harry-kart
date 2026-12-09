@@ -6,48 +6,57 @@ import se.atg.service.harrykart.java.generated.LaneType;
 import se.atg.service.harrykart.java.generated.LoopType;
 import se.atg.service.harrykart.java.generated.ParticipantType;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 @Component
 public class HarryKartRequestMapper {
 
-    public Race toRace(HarryKartType input) {
+    public Race toDomain(HarryKartType input) {
         int numberOfLoops = input.getNumberOfLoops().intValue();
-        Map<Integer, Map<Integer, Double>> adjustmentsByLoop = adjustmentsByLoop(input);
-
-        List<Participant> participants = new ArrayList<>();
-        for (ParticipantType participant : input.getStartList().getParticipant()) {
-            participants.add(toParticipant(participant, numberOfLoops, adjustmentsByLoop));
-        }
+        PowerUpAdjustments adjustments = PowerUpAdjustments.from(input);
+        List<Participant> participants = toParticipants(input.getStartList().getParticipant(), numberOfLoops, adjustments);
 
         return new Race(numberOfLoops, participants);
     }
 
-    private Participant toParticipant(ParticipantType participant, int numberOfLoops,
-                                       Map<Integer, Map<Integer, Double>> adjustmentsByLoop) {
-        int lane = participant.getLane().intValue();
+    private List<Participant> toParticipants(List<ParticipantType> participants, int numberOfLoops, PowerUpAdjustments adjustments) {
+        return participants.stream()
+                .map(participant -> toParticipant(participant, numberOfLoops, adjustments))
+                .toList();
+    }
 
-        List<Double> powerUpsByLoop = new ArrayList<>();
-        for (int loopNumber = 1; loopNumber < numberOfLoops; loopNumber++) {
-            Double adjustment = adjustmentsByLoop.getOrDefault(loopNumber, Map.of()).get(lane);
-            powerUpsByLoop.add(adjustment == null ? 0.0 : adjustment);
-        }
+    private Participant toParticipant(ParticipantType participant, int numberOfLoops, PowerUpAdjustments adjustments) {
+        int lane = participant.getLane().intValue();
+        List<Double> powerUpsByLoop = powerUpsByLoop(numberOfLoops, lane, adjustments);
 
         return new Participant(participant.getName(), participant.getBaseSpeed().doubleValue(), powerUpsByLoop);
     }
 
-    private Map<Integer, Map<Integer, Double>> adjustmentsByLoop(HarryKartType input) {
-        Map<Integer, Map<Integer, Double>> adjustmentsByLoop = new HashMap<>();
-        for (LoopType loop : input.getPowerUps().getLoop()) {
-            Map<Integer, Double> adjustmentsByLane = new HashMap<>();
-            for (LaneType lane : loop.getLane()) {
-                adjustmentsByLane.put(lane.getNumber().intValue(), lane.getValue().doubleValue());
+    private List<Double> powerUpsByLoop(int numberOfLoops, int lane, PowerUpAdjustments adjustments) {
+        return IntStream.range(1, numberOfLoops)
+                .mapToObj(loopNumber -> adjustments.speedAdjustmentFor(loopNumber, lane))
+                .toList();
+    }
+
+    private record PowerUpAdjustments(Map<Integer, Map<Integer, Double>> adjustmentByLoopNumberThenLane) {
+
+        static PowerUpAdjustments from(HarryKartType input) {
+            Map<Integer, Map<Integer, Double>> byLoopThenLane = new HashMap<>();
+            for (LoopType loop : input.getPowerUps().getLoop()) {
+                Map<Integer, Double> byLane = new HashMap<>();
+                for (LaneType lane : loop.getLane()) {
+                    byLane.put(lane.getNumber().intValue(), lane.getValue().doubleValue());
+                }
+                byLoopThenLane.put(loop.getNumber().intValue(), byLane);
             }
-            adjustmentsByLoop.put(loop.getNumber().intValue(), adjustmentsByLane);
+            return new PowerUpAdjustments(byLoopThenLane);
         }
-        return adjustmentsByLoop;
+
+        double speedAdjustmentFor(int loopNumber, int lane) {
+            return adjustmentByLoopNumberThenLane.getOrDefault(loopNumber, Map.of()).getOrDefault(lane, 0.0);
+        }
     }
 }

@@ -4,7 +4,11 @@
         <xs:sequence>
             <xs:element type="xs:integer" name="lane"/>
             <xs:element type="xs:string" name="name"/>
-            <xs:element type="xs:integer" name="baseSpeed"/>
+            <xs:element type="xs:integer" name="baseSpeed">
+                <xs:annotation>
+                    <xs:documentation>Base speed in meters per second.</xs:documentation>
+                </xs:annotation>
+            </xs:element>
         </xs:sequence>
     </xs:complexType>
     <xs:complexType name="startListType">

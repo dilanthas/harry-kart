@@ -38,7 +38,7 @@ public class HarryKartController {
     @PostMapping(path = "/play", consumes = MediaType.APPLICATION_XML_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public RankingResultType playHarryKart(@RequestBody HarryKartType input) {
         harryKartRequestValidator.validate(input);
-        Race race = harryKartRequestMapper.toRace(input);
+        Race race = harryKartRequestMapper.toDomain(input);
         List<FinishedParticipant> topFinishers = harryKartService.play(race);
         return harryKartResponseMapper.toRankingResult(topFinishers);
     }
