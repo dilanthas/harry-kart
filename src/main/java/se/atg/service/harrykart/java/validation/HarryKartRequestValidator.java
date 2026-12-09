@@ -17,7 +17,6 @@ import java.util.stream.IntStream;
 @Component
 public class HarryKartRequestValidator {
 
-    private static final int MIN_PARTICIPANTS = 4;
     private static final int MAX_PARTICIPANTS = 100;
     private static final int MAX_NUMBER_OF_LOOPS = 100;
     private static final int MAX_LANE_NUMBER = 100;
@@ -50,10 +49,6 @@ public class HarryKartRequestValidator {
     }
 
     private List<String> validateParticipantCount(List<ParticipantType> participants) {
-        if (participants.size() < MIN_PARTICIPANTS) {
-            return List.of("startList must contain at least " + MIN_PARTICIPANTS
-                    + " participants, but found " + participants.size());
-        }
         if (participants.size() > MAX_PARTICIPANTS) {
             return List.of("startList must contain at most " + MAX_PARTICIPANTS
                     + " participants, but found " + participants.size());

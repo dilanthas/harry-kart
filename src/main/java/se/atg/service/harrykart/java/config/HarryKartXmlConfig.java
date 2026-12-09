@@ -83,7 +83,7 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
                     readToEndOfDocument(xml);
                     return race;
                 } finally {
-                    xml.close();
+                    closeQuietly(xml);
                 }
             } catch (JAXBException | XMLStreamException exception) {
                 String message = validationError.get();
@@ -128,6 +128,13 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
         private static void readToEndOfDocument(XMLStreamReader xml) throws XMLStreamException {
             while (xml.hasNext()) {
                 xml.next();
+            }
+        }
+
+        private static void closeQuietly(XMLStreamReader xml) {
+            try {
+                xml.close();
+            } catch (XMLStreamException ignored) {
             }
         }
 
