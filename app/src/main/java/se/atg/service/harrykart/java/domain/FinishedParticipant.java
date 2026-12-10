@@ -1,4 +1,6 @@
 package se.atg.service.harrykart.java.domain;
 
-public record FinishedParticipant(Participant participant, Fraction time) {
+import org.apache.commons.math3.fraction.BigFraction;
+
+public record FinishedParticipant(Participant participant, BigFraction time) {
 }

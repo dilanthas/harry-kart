@@ -6,7 +6,6 @@ import se.atg.service.harrykart.java.generated.LaneType;
 import se.atg.service.harrykart.java.generated.LoopType;
 import se.atg.service.harrykart.java.generated.ParticipantType;
 
-import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +16,7 @@ public class HarryKartRequestMapper {
 
     public Race toDomain(HarryKartType input) {
         int numberOfLoops = input.getNumberOfLoops().intValue();
-        PowerUpAdjustments adjustments = PowerUpAdjustments.from(input);
+        PowerUpAdjustments adjustments = PowerUpAdjustments.from(input.getPowerUps().getLoop());
         List<Participant> participants = toParticipants(input.getStartList().getParticipant(), numberOfLoops, adjustments);
 
         return new Race(numberOfLoops, participants);
@@ -31,36 +30,37 @@ public class HarryKartRequestMapper {
 
     private Participant toParticipant(ParticipantType participant, int numberOfLoops, PowerUpAdjustments adjustments) {
         int lane = participant.getLane().intValue();
-        List<BigInteger> powerUpsByLoop = powerUpsByLoop(numberOfLoops, lane, adjustments);
+        List<Long> powerUpsByLoop = powerUpsByLoop(numberOfLoops, lane, adjustments);
 
-        return new Participant(participant.getName(), participant.getBaseSpeed(), powerUpsByLoop);
+        return new Participant(participant.getName(), participant.getBaseSpeed().longValue(), powerUpsByLoop);
     }
 
-    private List<BigInteger> powerUpsByLoop(int numberOfLoops, int lane, PowerUpAdjustments adjustments) {
+    private List<Long> powerUpsByLoop(int numberOfLoops, int lane, PowerUpAdjustments adjustments) {
         return IntStream.range(1, numberOfLoops)
                 .mapToObj(loopNumber -> adjustments.speedAdjustmentFor(loopNumber, lane))
                 .toList();
     }
 
-    private record PowerUpAdjustments(Map<Integer, Map<Integer, BigInteger>> adjustmentByLoopNumberThenLane) {
+    private record PowerUpAdjustments(Map<Integer, Map<Integer, Long>> adjustmentByLoopNumberThenLane) {
 
-        static PowerUpAdjustments from(HarryKartType input) {
-            Map<Integer, Map<Integer, BigInteger>> byLoopThenLane = new HashMap<>();
-            for (LoopType loop : input.getPowerUps().getLoop()) {
-                Map<Integer, BigInteger> byLane = new HashMap<>();
-                for (LaneType lane : loop.getLane()) {
-                    byLane.put(lane.getNumber().intValue(), lane.getValue());
+        static PowerUpAdjustments from(List<LoopType> loops) {
+            Map<Integer, Map<Integer, Long>> byLoopThenLane = HashMap.newHashMap(loops.size());
+            for (LoopType loop : loops) {
+                var lanes = loop.getLane();
+                Map<Integer, Long> byLane = HashMap.newHashMap(lanes.size());
+                for (LaneType lane : lanes) {
+                    byLane.put(lane.getNumber().intValue(), lane.getValue().longValue());
                 }
                 byLoopThenLane.put(loop.getNumber().intValue(), byLane);
             }
             return new PowerUpAdjustments(byLoopThenLane);
         }
 
-        BigInteger speedAdjustmentFor(int loopNumber, int lane) {
-            Map<Integer, BigInteger> byLane = adjustmentByLoopNumberThenLane.get(loopNumber);
+        long speedAdjustmentFor(int loopNumber, int lane) {
+            Map<Integer, Long> byLane = adjustmentByLoopNumberThenLane.get(loopNumber);
             if (byLane == null || !byLane.containsKey(lane)) {
                 throw new IllegalStateException("No power-up adjustment found for loop " + loopNumber
-                        + ", lane " + lane + " - the request should have been rejected by validation.");
+                        + ", lane " + lane);
             }
             return byLane.get(lane);
         }

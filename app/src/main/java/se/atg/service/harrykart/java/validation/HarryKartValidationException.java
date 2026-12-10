@@ -1,10 +1,14 @@
 package se.atg.service.harrykart.java.validation;
 
+import java.io.Serial;
 import java.util.List;
 
 public class HarryKartValidationException extends RuntimeException {
 
-    private final List<String> errors;
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private final transient List<String> errors;
 
     public HarryKartValidationException(List<String> errors) {
         this(errors, null);

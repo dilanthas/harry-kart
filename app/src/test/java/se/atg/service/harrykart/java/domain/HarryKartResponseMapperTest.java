@@ -1,10 +1,10 @@
 package se.atg.service.harrykart.java.domain;
 
+import org.apache.commons.math3.fraction.BigFraction;
 import org.junit.jupiter.api.Test;
 import se.atg.service.harrykart.java.generated.ErrorResponseType;
 import se.atg.service.harrykart.java.generated.RankingResultType;
 
-import java.math.BigInteger;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,8 +17,8 @@ class HarryKartResponseMapperTest {
     void shouldAssignOneBasedPositionsInGivenOrder() {
         // given
         List<FinishedParticipant> finishers = List.of(
-                new FinishedParticipant(new Participant("FIRST", BigInteger.TEN, List.of()), Fraction.whole(100)),
-                new FinishedParticipant(new Participant("SECOND", BigInteger.TEN, List.of()), Fraction.whole(150))
+                new FinishedParticipant(new Participant("FIRST", 10, List.of()), new BigFraction(100)),
+                new FinishedParticipant(new Participant("SECOND", 10, List.of()), new BigFraction(150))
         );
 
         // when

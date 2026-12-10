@@ -1,8 +1,8 @@
 package se.atg.service.harrykart.java.domain;
 
+import org.apache.commons.math3.fraction.BigFraction;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,31 +11,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ParticipantTest {
 
-    private static final BigInteger LOOP_LENGTH_METERS = BigInteger.valueOf(1000);
+    private static final long LOOP_LENGTH_METERS = 1000L;
 
     @Test
     void shouldApplyPowerUpStartingTheNextLoop() {
         // given
-        Participant participant = new Participant("HORSE", BigInteger.valueOf(10), List.of(BigInteger.valueOf(5)));
+        Participant participant = new Participant("HORSE", 10, List.of(5L));
 
         // when
-        Optional<Fraction> totalTime = participant.totalTime(2, LOOP_LENGTH_METERS);
+        Optional<BigFraction> totalTime = participant.totalTime(2, LOOP_LENGTH_METERS);
 
         // then
-        assertEquals(Fraction.of(500, 3), totalTime.orElseThrow());
+        assertEquals(new BigFraction(500, 3), totalTime.orElseThrow());
     }
 
     @Test
     void shouldComputeExactTotalTimeAvoidingDoubleRoundingError() {
         // given
-        Participant speedsUpThenSlowsDown = new Participant("A", BigInteger.ONE,
-                List.of(BigInteger.ZERO, BigInteger.TWO));
-        Participant slowsDownThenSpeedsUp = new Participant("B", BigInteger.valueOf(3),
-                List.of(BigInteger.valueOf(-2), BigInteger.ZERO));
+        Participant speedsUpThenSlowsDown = new Participant("A", 1, List.of(0L, 2L));
+        Participant slowsDownThenSpeedsUp = new Participant("B", 3, List.of(-2L, 0L));
 
         // when
-        Fraction timeA = speedsUpThenSlowsDown.totalTime(3, LOOP_LENGTH_METERS).orElseThrow();
-        Fraction timeB = slowsDownThenSpeedsUp.totalTime(3, LOOP_LENGTH_METERS).orElseThrow();
+        BigFraction timeA = speedsUpThenSlowsDown.totalTime(3, LOOP_LENGTH_METERS).orElseThrow();
+        BigFraction timeB = slowsDownThenSpeedsUp.totalTime(3, LOOP_LENGTH_METERS).orElseThrow();
 
         // then
         assertEquals(0, timeA.compareTo(timeB));
@@ -44,10 +42,10 @@ class ParticipantTest {
     @Test
     void shouldReturnEmptyWhenSpeedDropsToZeroOrBelow() {
         // given
-        Participant participant = new Participant("HORSE", BigInteger.valueOf(10), List.of(BigInteger.valueOf(-10)));
+        Participant participant = new Participant("HORSE", 10, List.of(-10L));
 
         // when
-        Optional<Fraction> totalTime = participant.totalTime(2, LOOP_LENGTH_METERS);
+        Optional<BigFraction> totalTime = participant.totalTime(2, LOOP_LENGTH_METERS);
 
         // then
         assertTrue(totalTime.isEmpty());

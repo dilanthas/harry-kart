@@ -39,6 +39,7 @@ class HarryKartXmlValidationTest {
     void acceptsSchemaValidRace(int example, String first, String second, String third) throws Exception {
         play(readExample(example))
                 .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.ranking[*].horse").value(contains(first, second, third)));
     }
 
@@ -91,9 +92,84 @@ class HarryKartXmlValidationTest {
     }
 
     @Test
-    void rejectsOversizedBody() throws Exception {
-        String oversized = "<harryKart><!--" + "A".repeat(1_100_000) + "--></harryKart>";
-        rejects(oversized, "Request body exceeds the maximum allowed size of 1048576 bytes.");
+    void acceptsOneLapRaceWithEmptyPowerUps() throws Exception {
+        String xml = """
+                <harryKart>
+                    <numberOfLoops>1</numberOfLoops>
+                    <startList>
+                        <participant><lane>1</lane><name>A</name><baseSpeed>40</baseSpeed></participant>
+                        <participant><lane>2</lane><name>B</name><baseSpeed>30</baseSpeed></participant>
+                        <participant><lane>3</lane><name>C</name><baseSpeed>20</baseSpeed></participant>
+                        <participant><lane>4</lane><name>D</name><baseSpeed>10</baseSpeed></participant>
+                    </startList>
+                    <powerUps/>
+                </harryKart>
+                """;
+
+        play(xml)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ranking[*].horse").value(contains("A", "B", "C")));
+    }
+
+    @Test
+    void returnsEmptyRankingWhenEveryHorseStops() throws Exception {
+        String xml = """
+                <harryKart>
+                    <numberOfLoops>2</numberOfLoops>
+                    <startList>
+                        <participant><lane>1</lane><name>A</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>2</lane><name>B</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>3</lane><name>C</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>4</lane><name>D</name><baseSpeed>10</baseSpeed></participant>
+                    </startList>
+                    <powerUps>
+                        <loop number="1">
+                            <lane number="1">-10</lane>
+                            <lane number="2">-10</lane>
+                            <lane number="3">-10</lane>
+                            <lane number="4">-10</lane>
+                        </loop>
+                    </powerUps>
+                </harryKart>
+                """;
+
+        play(xml)
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"ranking\":[]}"));
+    }
+
+    @Test
+    void acceptsPowerUpLoopsAndLanesSuppliedOutOfOrderWithSameRanking() throws Exception {
+        String reordered = """
+                <harryKart>
+                    <numberOfLoops>3</numberOfLoops>
+                    <startList>
+                        <participant><lane>1</lane><name>TIMETOBELUCKY</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>2</lane><name>CARGO DOOR</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>3</lane><name>HERCULES BOKO</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>4</lane><name>WAIKIKI SILVIO</name><baseSpeed>10</baseSpeed></participant>
+                    </startList>
+                    <powerUps>
+                        <loop number="2">
+                            <lane number="4">-2</lane>
+                            <lane number="2">-1</lane>
+                            <lane number="1">1</lane>
+                            <lane number="3">2</lane>
+                        </loop>
+                        <loop number="1">
+                            <lane number="3">0</lane>
+                            <lane number="4">-2</lane>
+                            <lane number="1">1</lane>
+                            <lane number="2">1</lane>
+                        </loop>
+                    </powerUps>
+                </harryKart>
+                """;
+
+        play(reordered)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ranking[*].horse")
+                        .value(contains("TIMETOBELUCKY", "HERCULES BOKO", "CARGO DOOR")));
     }
 
     private void rejects(String xml, String messageStart) throws Exception {

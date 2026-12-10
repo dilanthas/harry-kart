@@ -20,8 +20,7 @@ public class HarryKartRequestValidator {
     private static final int MAX_PARTICIPANTS = 100;
     private static final int MAX_NUMBER_OF_LOOPS = 100;
     private static final int MAX_LANE_NUMBER = 100;
-    private static final int MAX_SPEED_METERS_PER_SECOND = 1_000_000;
-    private static final int MAX_ERRORS = 50;
+    private static final int MAX_SPEED_IN_MPS = 1_000;
 
     public void validate(HarryKartType input) {
         List<ParticipantType> participants = input.getStartList().getParticipant();
@@ -33,17 +32,8 @@ public class HarryKartRequestValidator {
         errors.addAll(validatePowerUps(loops, input.getNumberOfLoops(), lanesOf(participants)));
 
         if (!errors.isEmpty()) {
-            throw new HarryKartValidationException(capErrors(errors));
+            throw new HarryKartValidationException(errors);
         }
-    }
-
-    private static List<String> capErrors(List<String> errors) {
-        if (errors.size() <= MAX_ERRORS) {
-            return errors;
-        }
-        List<String> capped = new ArrayList<>(errors.subList(0, MAX_ERRORS));
-        capped.add("... and " + (errors.size() - MAX_ERRORS) + " more error(s) were omitted.");
-        return capped;
     }
 
     private List<String> validateNumberOfLoops(BigInteger numberOfLoops) {
@@ -51,16 +41,14 @@ public class HarryKartRequestValidator {
             return List.of("numberOfLoops must be a positive integer");
         }
         if (numberOfLoops.compareTo(BigInteger.valueOf(MAX_NUMBER_OF_LOOPS)) > 0) {
-            return List.of("numberOfLoops must be at most " + MAX_NUMBER_OF_LOOPS
-                    + ", but found " + numberOfLoops);
+            return List.of("numberOfLoops must be at most " + MAX_NUMBER_OF_LOOPS);
         }
         return List.of();
     }
 
     private List<String> validateParticipants(List<ParticipantType> participants) {
         if (participants.size() > MAX_PARTICIPANTS) {
-            return List.of("startList must contain at most " + MAX_PARTICIPANTS
-                    + " participants, but found " + participants.size());
+            return List.of("Maximum number of participants allowed is " + MAX_PARTICIPANTS);
         }
 
         List<String> errors = new ArrayList<>();
@@ -86,11 +74,11 @@ public class HarryKartRequestValidator {
         if (participant.getName().isBlank()) {
             errors.add(prefix + ".name must not be blank");
         } else if (!seenNames.add(participant.getName())) {
-            errors.add(prefix + ".name '" + participant.getName() + "' is a duplicate - each participant must be unique");
+            errors.add(prefix + ".name is a duplicate - each participant must be unique");
         }
 
-        if (!isValidIndex(participant.getBaseSpeed(), MAX_SPEED_METERS_PER_SECOND)) {
-            errors.add(prefix + ".baseSpeed must be between 1 and " + MAX_SPEED_METERS_PER_SECOND);
+        if (!isValidIndex(participant.getBaseSpeed(), MAX_SPEED_IN_MPS)) {
+            errors.add(prefix + ".baseSpeed must be between 1 and " + MAX_SPEED_IN_MPS);
         }
 
         return errors;
@@ -98,8 +86,7 @@ public class HarryKartRequestValidator {
 
     private List<String> validatePowerUps(List<LoopType> loops, BigInteger numberOfLoops, Set<Integer> participantLanes) {
         if (loops.size() > MAX_NUMBER_OF_LOOPS) {
-            return List.of("powerUps must contain at most " + MAX_NUMBER_OF_LOOPS
-                    + " loops, but found " + loops.size());
+            return List.of("Maximum number of loops allowed is " + MAX_NUMBER_OF_LOOPS);
         }
 
         List<String> errors = new ArrayList<>(validateLoopNumbers(loops, numberOfLoops));
@@ -145,8 +132,7 @@ public class HarryKartRequestValidator {
 
         List<LaneType> lanes = loop.getLane();
         if (lanes.size() > MAX_PARTICIPANTS) {
-            errors.add(prefix + " must contain at most " + MAX_PARTICIPANTS
-                    + " lane entries, but found " + lanes.size());
+            errors.add(prefix + " maximum number of lane entries allowed is " + MAX_PARTICIPANTS);
             return errors;
         }
 
@@ -168,9 +154,9 @@ public class HarryKartRequestValidator {
         List<String> errors = new ArrayList<>();
         String prefix = loopPrefix + ".lane[" + index + "]";
 
-        if (!isWithinMagnitude(lane.getValue(), MAX_SPEED_METERS_PER_SECOND)) {
-            errors.add(prefix + ".value must be between -" + MAX_SPEED_METERS_PER_SECOND
-                    + " and " + MAX_SPEED_METERS_PER_SECOND);
+        if (!isWithinRange(lane.getValue(), MAX_SPEED_IN_MPS)) {
+            errors.add(prefix + ".value must be between -" + MAX_SPEED_IN_MPS
+                    + " and " + MAX_SPEED_IN_MPS);
         }
 
         if (!isValidIndex(lane.getNumber(), MAX_LANE_NUMBER)) {
@@ -207,7 +193,7 @@ public class HarryKartRequestValidator {
         return value.signum() > 0 && value.compareTo(BigInteger.valueOf(max)) <= 0;
     }
 
-    private static boolean isWithinMagnitude(BigInteger value, int max) {
+    private static boolean isWithinRange(BigInteger value, int max) {
         return value.abs().compareTo(BigInteger.valueOf(max)) <= 0;
     }
 }

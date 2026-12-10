@@ -2,7 +2,6 @@ package se.atg.service.harrykart.java.domain;
 
 import org.junit.jupiter.api.Test;
 
-import java.math.BigInteger;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,9 +11,9 @@ class RaceTest {
     @Test
     void shouldReturnFinishersSortedByTimeExcludingThoseWhoDidNotFinish() {
         // given
-        Participant fast = new Participant("FAST", BigInteger.valueOf(20), List.of());
-        Participant slow = new Participant("SLOW", BigInteger.valueOf(10), List.of());
-        Participant dnf = new Participant("DNF", BigInteger.valueOf(10), List.of(BigInteger.valueOf(-10)));
+        Participant fast = new Participant("FAST", 20, List.of());
+        Participant slow = new Participant("SLOW", 10, List.of());
+        Participant dnf = new Participant("DNF", 10, List.of(-10L));
         Race race = new Race(2, List.of(slow, fast, dnf));
 
         // when
@@ -29,10 +28,8 @@ class RaceTest {
     @Test
     void shouldKeepStartListOrderForAnExactTie() {
         // given
-        Participant speedsUpThenSlowsDown = new Participant("A", BigInteger.ONE,
-                List.of(BigInteger.ZERO, BigInteger.TWO));
-        Participant slowsDownThenSpeedsUp = new Participant("B", BigInteger.valueOf(3),
-                List.of(BigInteger.valueOf(-2), BigInteger.ZERO));
+        Participant speedsUpThenSlowsDown = new Participant("A", 1, List.of(0L, 2L));
+        Participant slowsDownThenSpeedsUp = new Participant("B", 3, List.of(-2L, 0L));
         Race race = new Race(3, List.of(speedsUpThenSlowsDown, slowsDownThenSpeedsUp));
 
         // when

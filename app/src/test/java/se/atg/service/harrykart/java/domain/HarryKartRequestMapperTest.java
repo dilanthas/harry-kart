@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import se.atg.service.harrykart.java.generated.HarryKartType;
 import se.atg.service.harrykart.java.testsupport.HarryKartRequestBuilder;
 
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
 
@@ -29,8 +28,8 @@ class HarryKartRequestMapperTest {
         Race race = mapper.toDomain(input);
 
         // then
-        assertEquals(List.of(BigInteger.valueOf(5)), participantNamed(race, "LANE1").powerUpsByLoop());
-        assertEquals(List.of(BigInteger.valueOf(-5)), participantNamed(race, "LANE2").powerUpsByLoop());
+        assertEquals(List.of(5L), participantNamed(race, "LANE1").powerUpsByLoop());
+        assertEquals(List.of(-5L), participantNamed(race, "LANE2").powerUpsByLoop());
     }
 
     // Not reachable via the API today (validation requires full lane coverage first) - kept as a safety net.

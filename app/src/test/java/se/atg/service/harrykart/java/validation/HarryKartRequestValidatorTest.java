@@ -136,7 +136,7 @@ class HarryKartRequestValidatorTest {
 
         // then
         assertEquals(1, exception.getErrors().size());
-        assertTrue(exception.getErrors().get(0).contains("powerUps must contain at most 100 loops"));
+        assertTrue(exception.getErrors().get(0).contains("Maximum number of loops allowed is 100"));
     }
 
     @Test
@@ -158,25 +158,7 @@ class HarryKartRequestValidatorTest {
 
         // then
         assertTrue(exception.getErrors().stream()
-                .anyMatch(error -> error.contains("must contain at most 100 lane entries")));
-    }
-
-    @Test
-    void shouldCapTotalErrorsReturned() {
-        // given
-        HarryKartRequestBuilder builder = new HarryKartRequestBuilder().numberOfLoops(1);
-        for (int i = 0; i < 30; i++) {
-            builder.participant(0, "", 10);
-        }
-        HarryKartType input = builder.build();
-
-        // when
-        HarryKartValidationException exception = assertThrows(HarryKartValidationException.class,
-                () -> validator.validate(input));
-
-        // then
-        assertEquals(51, exception.getErrors().size());
-        assertTrue(exception.getErrors().get(50).contains("more error(s) were omitted"));
+                .anyMatch(error -> error.contains("maximum number of lane entries allowed is 100")));
     }
 
     @Test
