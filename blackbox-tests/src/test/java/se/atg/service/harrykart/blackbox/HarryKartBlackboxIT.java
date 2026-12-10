@@ -102,6 +102,147 @@ class HarryKartBlackboxIT {
     }
 
     @Test
+    void shouldAcceptOneLapRaceWithEmptyPowerUps() {
+        String xml = """
+                <harryKart>
+                    <numberOfLoops>1</numberOfLoops>
+                    <startList>
+                        <participant><lane>1</lane><name>A</name><baseSpeed>40</baseSpeed></participant>
+                        <participant><lane>2</lane><name>B</name><baseSpeed>30</baseSpeed></participant>
+                        <participant><lane>3</lane><name>C</name><baseSpeed>20</baseSpeed></participant>
+                        <participant><lane>4</lane><name>D</name><baseSpeed>10</baseSpeed></participant>
+                    </startList>
+                    <powerUps/>
+                </harryKart>
+                """;
+
+        given()
+                .contentType(ContentType.XML)
+                .body(xml)
+        .when()
+                .post(PLAY_URL)
+        .then()
+                .statusCode(200)
+                .body("ranking[0].horse", equalTo("A"))
+                .body("ranking[1].horse", equalTo("B"))
+                .body("ranking[2].horse", equalTo("C"));
+    }
+
+    @Test
+    void shouldApplyPowerUpsByLaneNotByDeclarationOrder() {
+        // Participant declaration order and power-up declaration order are both shuffled
+        // relative to lane number, so this fails if either is matched by position instead
+        // of by lane. Expected finish order, hand-computed from 1000/speed per loop:
+        // A = 1000/10 + 1000/15 = 500/3  (~166.67, fastest - boosted on lane 1)
+        // C = 1000/10 + 1000/12 = 550/3  (~183.33, boosted on lane 5)
+        // D = 1000/10 + 1000/10 = 200    (unchanged on lane 7)
+        // B = 1000/10 + 1000/5  = 300    (slowest - slowed down on lane 3, excluded from top 3)
+        String xml = """
+                <harryKart>
+                    <numberOfLoops>2</numberOfLoops>
+                    <startList>
+                        <participant><lane>7</lane><name>D</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>3</lane><name>B</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>1</lane><name>A</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>5</lane><name>C</name><baseSpeed>10</baseSpeed></participant>
+                    </startList>
+                    <powerUps>
+                        <loop number="1">
+                            <lane number="3">-5</lane>
+                            <lane number="7">0</lane>
+                            <lane number="1">5</lane>
+                            <lane number="5">2</lane>
+                        </loop>
+                    </powerUps>
+                </harryKart>
+                """;
+
+        given()
+                .contentType(ContentType.XML)
+                .body(xml)
+        .when()
+                .post(PLAY_URL)
+        .then()
+                .statusCode(200)
+                .body("ranking[0].horse", equalTo("A"))
+                .body("ranking[1].horse", equalTo("C"))
+                .body("ranking[2].horse", equalTo("D"));
+    }
+
+    @Test
+    void shouldReturnEmptyRankingWhenEveryHorseStops() {
+        String xml = """
+                <harryKart>
+                    <numberOfLoops>2</numberOfLoops>
+                    <startList>
+                        <participant><lane>1</lane><name>A</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>2</lane><name>B</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>3</lane><name>C</name><baseSpeed>10</baseSpeed></participant>
+                        <participant><lane>4</lane><name>D</name><baseSpeed>10</baseSpeed></participant>
+                    </startList>
+                    <powerUps>
+                        <loop number="1">
+                            <lane number="1">-10</lane>
+                            <lane number="2">-10</lane>
+                            <lane number="3">-10</lane>
+                            <lane number="4">-10</lane>
+                        </loop>
+                    </powerUps>
+                </harryKart>
+                """;
+
+        given()
+                .contentType(ContentType.XML)
+                .body(xml)
+        .when()
+                .post(PLAY_URL)
+        .then()
+                .statusCode(200)
+                .body("ranking.size()", equalTo(0));
+    }
+
+    @Test
+    void shouldAcceptPowerUpLoopsAndLanesSuppliedOutOfOrderWithSameRanking() {
+        String reordered = resource("input_0.xml")
+                .replace("""
+                        <loop number="1">
+                            <lane number="1">1</lane>
+                            <lane number="2">1</lane>
+                            <lane number="3">0</lane>
+                            <lane number="4">-2</lane>
+                        </loop>
+                        <loop number="2">
+                            <lane number="1">1</lane>
+                            <lane number="2">-1</lane>
+                            <lane number="3">2</lane>
+                            <lane number="4">-2</lane>
+                        </loop>""", """
+                        <loop number="2">
+                            <lane number="4">-2</lane>
+                            <lane number="2">-1</lane>
+                            <lane number="1">1</lane>
+                            <lane number="3">2</lane>
+                        </loop>
+                        <loop number="1">
+                            <lane number="3">0</lane>
+                            <lane number="4">-2</lane>
+                            <lane number="1">1</lane>
+                            <lane number="2">1</lane>
+                        </loop>""");
+
+        given()
+                .contentType(ContentType.XML)
+                .body(reordered)
+        .when()
+                .post(PLAY_URL)
+        .then()
+                .statusCode(200)
+                .body("ranking[0].horse", equalTo("TIMETOBELUCKY"))
+                .body("ranking[1].horse", equalTo("HERCULES BOKO"))
+                .body("ranking[2].horse", equalTo("CARGO DOOR"));
+    }
+
+    @Test
     void shouldRejectEmptyBody() {
         given()
                 .contentType(ContentType.XML)

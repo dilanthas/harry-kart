@@ -11,8 +11,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
+import java.util.TreeSet;
 
 @Component
 public class HarryKartRequestValidator {
@@ -89,35 +88,24 @@ public class HarryKartRequestValidator {
             return List.of("Maximum number of loops allowed is " + MAX_NUMBER_OF_LOOPS);
         }
 
-        List<String> errors = new ArrayList<>(validateLoopNumbers(loops, numberOfLoops));
-
-        Set<Integer> seenLoopNumbers = new HashSet<>();
+        List<String> errors = new ArrayList<>();
+        Set<Integer> seenLoopNumbers = new TreeSet<>();
         for (int i = 0; i < loops.size(); i++) {
             errors.addAll(validateLoop(i, loops.get(i), participantLanes, seenLoopNumbers));
         }
 
+        if (isValidIndex(numberOfLoops, MAX_NUMBER_OF_LOOPS)) {
+            Set<Integer> expectedLoopNumbers = new TreeSet<>();
+            for (int loopNumber = 1; loopNumber < numberOfLoops.intValue(); loopNumber++) {
+                expectedLoopNumbers.add(loopNumber);
+            }
+            if (!expectedLoopNumbers.equals(seenLoopNumbers)) {
+                errors.addFirst("powerUps must contain exactly one loop for each of " + expectedLoopNumbers
+                        + ", but found " + seenLoopNumbers);
+            }
+        }
+
         return errors;
-    }
-
-    private List<String> validateLoopNumbers(List<LoopType> loops, BigInteger numberOfLoops) {
-        if (!isValidIndex(numberOfLoops, MAX_NUMBER_OF_LOOPS)) {
-            return List.of();
-        }
-
-        Set<Integer> expectedLoopNumbers = IntStream.range(1, numberOfLoops.intValue())
-                .boxed()
-                .collect(Collectors.toSet());
-        Set<Integer> actualLoopNumbers = loops.stream()
-                .map(LoopType::getNumber)
-                .filter(number -> isValidIndex(number, MAX_NUMBER_OF_LOOPS))
-                .map(BigInteger::intValue)
-                .collect(Collectors.toSet());
-
-        if (actualLoopNumbers.equals(expectedLoopNumbers)) {
-            return List.of();
-        }
-        return List.of("powerUps must contain exactly one loop for each of " + expectedLoopNumbers
-                + ", but found " + actualLoopNumbers);
     }
 
     private List<String> validateLoop(int index, LoopType loop, Set<Integer> participantLanes, Set<Integer> seenLoopNumbers) {
@@ -138,18 +126,19 @@ public class HarryKartRequestValidator {
 
         Set<Integer> seenLaneNumbers = new HashSet<>();
         for (int j = 0; j < lanes.size(); j++) {
-            errors.addAll(validateLane(prefix, j, lanes.get(j), loop.getNumber(), participantLanes, seenLaneNumbers));
+            errors.addAll(validateLane(prefix, j, lanes.get(j), participantLanes, seenLaneNumbers));
         }
 
-        if (!participantLanes.isEmpty() && !seenLaneNumbers.equals(participantLanes)) {
-            errors.add(prefix + " must contain exactly one lane entry for every declared participant lane "
-                    + participantLanes + ", but found " + seenLaneNumbers);
+        Set<Integer> missingLanes = new TreeSet<>(participantLanes);
+        missingLanes.removeAll(seenLaneNumbers);
+        if (!missingLanes.isEmpty()) {
+            errors.add(prefix + " is missing declared participant lanes " + missingLanes);
         }
 
         return errors;
     }
 
-    private List<String> validateLane(String loopPrefix, int index, LaneType lane, BigInteger loopNumber,
+    private List<String> validateLane(String loopPrefix, int index, LaneType lane,
                                        Set<Integer> participantLanes, Set<Integer> seenLaneNumbers) {
         List<String> errors = new ArrayList<>();
         String prefix = loopPrefix + ".lane[" + index + "]";
@@ -164,12 +153,11 @@ public class HarryKartRequestValidator {
             return errors;
         }
 
-        if (!seenLaneNumbers.add(lane.getNumber().intValue())) {
-            errors.add(prefix + ".number " + lane.getNumber() + " is a duplicate within loop " + loopNumber);
-        }
-
-        if (!participantLanes.isEmpty() && !participantLanes.contains(lane.getNumber().intValue())) {
-            errors.add(prefix + ".number " + lane.getNumber() + " does not match any declared participant lane");
+        int laneNumber = lane.getNumber().intValue();
+        if (!seenLaneNumbers.add(laneNumber)) {
+            errors.add(prefix + ".number " + laneNumber + " is a duplicate within loop");
+        } else if (!participantLanes.isEmpty() && !participantLanes.contains(laneNumber)) {
+            errors.add(prefix + ".number " + laneNumber + " does not match any declared participant lane");
         }
 
         return errors;
