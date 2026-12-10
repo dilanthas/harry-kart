@@ -19,8 +19,8 @@ public class HarryKartRequestValidator {
 
     private static final int MAX_PARTICIPANTS = 100;
     private static final int MAX_NUMBER_OF_LOOPS = 100;
-    private static final int MAX_LANE_NUMBER = 100;
-    private static final int MAX_SPEED_IN_MPS = 1_000;
+    private static final int MAX_LANE_NUMBER = Integer.MAX_VALUE;
+    private static final int MAX_SPEED_IN_MPS = Integer.MAX_VALUE;
 
     public void validate(HarryKartType input) {
         List<ParticipantType> participants = input.getStartList().getParticipant();
