@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Timeout;
 import se.atg.service.harrykart.java.generated.HarryKartType;
 import se.atg.service.harrykart.java.generated.LaneType;
 import se.atg.service.harrykart.java.generated.LoopType;
-import se.atg.service.harrykart.java.testsupport.HarryKartRequestBuilder;
+import se.atg.service.harrykart.java.testbuilder.HarryKartRequestBuilder;
 
 import java.math.BigInteger;
 import java.util.Map;

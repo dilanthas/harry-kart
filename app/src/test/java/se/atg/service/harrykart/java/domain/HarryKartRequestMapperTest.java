@@ -2,7 +2,7 @@ package se.atg.service.harrykart.java.domain;
 
 import org.junit.jupiter.api.Test;
 import se.atg.service.harrykart.java.generated.HarryKartType;
-import se.atg.service.harrykart.java.testsupport.HarryKartRequestBuilder;
+import se.atg.service.harrykart.java.testbuilder.HarryKartRequestBuilder;
 
 import java.util.List;
 import java.util.Map;

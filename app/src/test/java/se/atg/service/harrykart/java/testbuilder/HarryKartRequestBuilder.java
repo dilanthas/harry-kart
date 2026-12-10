@@ -1,4 +1,4 @@
-package se.atg.service.harrykart.java.testsupport;
+package se.atg.service.harrykart.java.testbuilder;
 
 import se.atg.service.harrykart.java.generated.HarryKartType;
 import se.atg.service.harrykart.java.generated.LaneType;
