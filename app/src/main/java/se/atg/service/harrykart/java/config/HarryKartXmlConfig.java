@@ -8,11 +8,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpInputMessage;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpOutputMessage;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.AbstractHttpMessageConverter;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.lang.Nullable;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.xml.sax.SAXException;
 import se.atg.service.harrykart.java.generated.HarryKartType;
@@ -26,6 +28,7 @@ import javax.xml.stream.XMLStreamReader;
 import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -53,6 +56,7 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
     private static class HarryKartXmlReader extends AbstractHttpMessageConverter<HarryKartType> {
 
         private static final Logger log = LoggerFactory.getLogger(HarryKartXmlReader.class);
+        private static final int MAX_REQUEST_BYTES = 2 * 1024 * 1024;
         private static final QName ROOT = new QName("harryKart");
         private static final String MALFORMED_XML = "The request body must contain well-formed XML.";
 
@@ -97,6 +101,13 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
 
         private static XMLStreamReader createXmlReader(HttpInputMessage input)
                 throws IOException, XMLStreamException {
+            byte[] body = input.getBody().readNBytes(MAX_REQUEST_BYTES + 1);
+            if (body.length > MAX_REQUEST_BYTES) {
+                throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                        "The XML request body must be at most 2 MiB.");
+            }
+
+            var bodyStream = new ByteArrayInputStream(body);
             XMLInputFactory factory = XMLInputFactory.newFactory();
             factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
             factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
@@ -104,8 +115,8 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
             MediaType contentType = input.getHeaders().getContentType();
             var charset = contentType == null ? null : contentType.getCharset();
             return charset == null
-                    ? factory.createXMLStreamReader(input.getBody())
-                    : factory.createXMLStreamReader(input.getBody(), charset.name());
+                    ? factory.createXMLStreamReader(bodyStream)
+                    : factory.createXMLStreamReader(bodyStream, charset.name());
         }
 
         private static void requireRaceRoot(XMLStreamReader xml) throws XMLStreamException {

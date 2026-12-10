@@ -165,7 +165,7 @@ mvn -pl app package -DskipTests
 java -jar app/target/harry-kart-app-1.0-SNAPSHOT-exec.jar
 ```
 
-To run the API from IntelliJ, use the included `Run Harry-Kart API` run configuration. See [IntelliJ run configurations](#intellij-run-configurations) below.
+To run the API from IntelliJ, open the project as a Maven project and run `HarryKartApp.main()`.
 
 To run the API with Docker, see [Docker](#docker) below.
 
@@ -188,7 +188,7 @@ curl http://localhost:8080/actuator/health
 
 The `blackbox-tests` module tests the application in these steps:
 
-1. It starts the real packaged application as a separate process.
+1. It starts the application in a separate process using the Maven runtime classpath.
 2. It waits until the application is ready.
 3. It sends real HTTP requests, with both valid and invalid input.
 4. It checks the status codes and the response bodies.
@@ -212,20 +212,6 @@ docker build -t harry-kart-app .
 docker run -p 8080:8080 harry-kart-app
 ```
 
-## IntelliJ run configurations
-
-The project includes two shared run configurations in `.idea/runConfigurations`. IntelliJ shows them automatically in its run configuration dropdown.
-
-The `Run Harry-Kart API` configuration launches `HarryKartApp` directly, on port 8080.
-
-The `Blackbox Tests` configuration is a JUnit configuration for `HarryKartBlackboxIT`. The blackbox tests send requests to the application over plain HTTP, and do not use a Spring context of their own. Because of this, you can run them individually. Start the API first. Then open `HarryKartBlackboxIT`. Use the IntelliJ gutter run icons to run one test method at a time, or run the whole class with this configuration.
-
-Workflow:
-
-1. Run the `Run Harry-Kart API` configuration.
-2. Wait for `Started HarryKartApp` in the console.
-3. Run the `Blackbox Tests` configuration, or individual test methods, against the running API.
-
 ## Assumptions
 
 This section lists the interpretive choices made where the specification above did not state a rule. It also lists validation rules added beyond what the XSD states structurally.
@@ -234,6 +220,7 @@ This section lists the interpretive choices made where the specification above d
 2. If fewer than 3 horses finish, `ranking` has fewer than 3 entries. If no horse finishes, `ranking` is an empty array.
 3. If horses tie (have the same total time), the ranking uses their original order in `startList`.
 4. `baseSpeed`'s unit isn't stated, so it's assumed to be meters per second, matching the loop length's meters. Doesn't affect correctness either way, since only relative ranking matters.
-5. `numberOfLoops`, each participant's `lane`, and each participant's `baseSpeed` must positive.
-6. No two participants can have the same lane, and no two participants can have the same name.
-7. The request can have at most 100 participants and at most 100 loops. These bounds are large enough for any realistic input
+5. A race has 1 to 100 loops and 4 to 100 participants. Each loop before the final loop has exactly one adjustment per declared lane.
+6. Lane numbers and base speeds are integers from 1 through 2,147,483,647. Lane numbers are unique within the start list. Speed adjustments range from −2,147,483,647 through 2,147,483,647.
+7. Participant names must be non-blank and unique because the ranking identifies horses by name.
+8. The request body may contain at most 2 MiB of XML. Larger bodies receive HTTP 413.

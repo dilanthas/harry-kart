@@ -91,6 +91,13 @@ class HarryKartXmlValidationTest {
                 "powerUps must contain exactly one loop for each of [1, 2]");
     }
 
+    @Test
+    void rejectsBodyAboveByteLimitBeforeParsing() throws Exception {
+        play(" ".repeat(2 * 1024 * 1024 + 1))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.errors[0]").value("The XML request body must be at most 2 MiB."));
+    }
+
     private void rejects(String xml, String messageStart) throws Exception {
         play(xml)
                 .andExpect(status().isBadRequest())
