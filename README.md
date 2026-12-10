@@ -130,6 +130,19 @@ When you are done, zip the project (without the target folder) and send it back 
 
 The rest of this document describes this implementation. It covers how to build the application, how to run it, and how to run its tests. It also covers the assumptions made where the specification above did not state a rule.
 
+## Assumptions
+
+This section lists the interpretive choices made where the specification above did not state a rule. It also lists validation rules added beyond what the XSD states structurally.
+
+1. If a horse's speed drops to zero or below at the start of a loop, the horse cannot move anymore. The implementation treats the horse as not finishing the race, and excludes it from the ranking.
+2. If fewer than 3 horses finish, `ranking` has fewer than 3 entries. If no horse finishes, `ranking` is an empty array.
+3. If horses tie (have the same total time), the ranking uses their original order in `startList`.
+4. `baseSpeed`'s unit isn't stated, so it's assumed to be meters per second, matching the loop length's meters. Doesn't affect correctness either way, since only relative ranking matters.
+5. A race has 1 to 100 loops and 4 to 100 participants. Each loop before the final loop has exactly one adjustment per declared lane.
+6. Lane numbers and base speeds are integers from 1 through 2,147,483,647. Lane numbers are unique within the start list. Speed adjustments range from −2,147,483,647 through 2,147,483,647.
+7. Participant names must be non-blank and unique because the ranking identifies horses by name.
+8. The request body may contain at most 2 MiB of XML. Larger bodies receive HTTP 413.
+
 ## Project structure
 
 This project is a multi-module Maven build. The `app` module is the Spring Boot application itself (`harry-kart-app`), built in Java 21, and it exposes `POST /java/api/play`, matching the entry point named in the assignment above. The `blackbox-tests` module (`harry-kart-blackbox-tests`) contains end-to-end tests that start the real application as a separate process and send it requests over HTTP.
@@ -212,15 +225,3 @@ docker build -t harry-kart-app .
 docker run -p 8080:8080 harry-kart-app
 ```
 
-## Assumptions
-
-This section lists the interpretive choices made where the specification above did not state a rule. It also lists validation rules added beyond what the XSD states structurally.
-
-1. If a horse's speed drops to zero or below at the start of a loop, the horse cannot move anymore. The implementation treats the horse as not finishing the race, and excludes it from the ranking. 
-2. If fewer than 3 horses finish, `ranking` has fewer than 3 entries. If no horse finishes, `ranking` is an empty array.
-3. If horses tie (have the same total time), the ranking uses their original order in `startList`.
-4. `baseSpeed`'s unit isn't stated, so it's assumed to be meters per second, matching the loop length's meters. Doesn't affect correctness either way, since only relative ranking matters.
-5. A race has 1 to 100 loops and 4 to 100 participants. Each loop before the final loop has exactly one adjustment per declared lane.
-6. Lane numbers and base speeds are integers from 1 through 2,147,483,647. Lane numbers are unique within the start list. Speed adjustments range from −2,147,483,647 through 2,147,483,647.
-7. Participant names must be non-blank and unique because the ranking identifies horses by name.
-8. The request body may contain at most 2 MiB of XML. Larger bodies receive HTTP 413.
