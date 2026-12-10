@@ -188,26 +188,18 @@ curl http://localhost:8080/actuator/health
 
 The `blackbox-tests` module tests the application in these steps:
 
-1. It starts the real packaged application as a separate operating system process.
+1. It starts the real packaged application as a separate process.
 2. It waits until the application is ready.
 3. It sends real HTTP requests, with both valid and invalid input.
 4. It checks the status codes and the response bodies.
 5. It stops the application.
 
-The module does not use a Spring test context. It sends requests to the application over HTTP only, the same way a real client does.
 
 Run the whole test suite with a single Maven command from the project root:
 
 ```bash
 mvn verify
 ```
-
-This command does four things, in order:
-
-1. It starts the application, using the `start` goal of `spring-boot-maven-plugin`.
-2. It waits for the application to be ready.
-3. It runs the blackbox tests, using `maven-failsafe-plugin`.
-4. It stops the application, using the `stop` goal.
 
 You do not need any manual steps.
 
@@ -219,10 +211,6 @@ You do not need any manual steps.
 docker build -t harry-kart-app .
 docker run -p 8080:8080 harry-kart-app
 ```
-
-The image uses a multi-stage build. The build stage uses Maven and the JDK. The runtime stage uses the minimal `eclipse-temurin:21-jre-alpine` image. The image contains only the `app` module's jar. The `blackbox-tests` module is used only during development. The build does not copy it into the image, and does not build it as part of the image.
-
-The image also declares a `HEALTHCHECK` that polls `/actuator/health`. Because of this, once the container starts, `docker ps` reports it as `healthy` or `unhealthy`.
 
 ## IntelliJ run configurations
 
@@ -242,14 +230,10 @@ Workflow:
 
 This section lists the interpretive choices made where the specification above did not state a rule. It also lists validation rules added beyond what the XSD states structurally.
 
-1. If a horse's speed drops to zero or below at the start of a loop, the horse cannot move anymore. The implementation treats the horse as not finishing the race, and excludes it from the ranking. This is not an error, and the horse does not get an infinite time.
+1. If a horse's speed drops to zero or below at the start of a loop, the horse cannot move anymore. The implementation treats the horse as not finishing the race, and excludes it from the ranking. 
 2. If fewer than 3 horses finish, `ranking` has fewer than 3 entries. If no horse finishes, `ranking` is an empty array.
-3. If horses tie (have the same total time), the ranking uses their original order in `startList`. The specification does not state a rule for ties, and none of the three examples above have a tie.
-4. The specification does not state a unit for the base speed. The only unit in the specification is "1000 meters" for the loop length. This does not affect correctness. The task only asks for a relative ranking, and the same unit on every horse's speed cannot change the relative order. However, `baseSpeed` is documented in `input.xsd` as meters per second. The code names it `baseSpeedInMetersPerSecond`, to match the unit of the loop length.
-5. `numberOfLoops`, each participant's `lane`, and each participant's `baseSpeed` must be strictly positive. The value of a power-up or power-down can be negative. A negative value is how a slow-down works.
-6. Each participant's `name` must not be blank.
-7. No two participants can have the same lane, and no two participants can have the same name.
-8. The request can have at most 100 participants and at most 100 loops. These two limits bound the size of data structures the application builds from the request, so they are kept small. Each lane number and each participant's `baseSpeed` must be between 1 and 2,147,483,647. Each power-up or power-down value must be between -2,147,483,647 and 2,147,483,647 (note: not -2,147,483,648 - the valid range is symmetric around zero). These bounds are large enough for any realistic input, while still rejecting a value that would silently lose precision when narrowed from the unbounded `xs:integer` the XSD allows. The loop number has the same 100 limit as the number of loops, since a loop number beyond that can never be valid anyway.
-9. `powerUps` must contain exactly `numberOfLoops − 1` loop entries. No two of these entries can have the same loop number.
-10. Each loop's lane entries must match the full set of declared participant lanes exactly. A loop cannot be missing a lane, cannot contain a lane number that does not exist, and cannot repeat a lane number.
-11. Validation stops checking each individual participant, loop, or lane once the collection itself is already over its count limit (so an oversized collection is rejected with one message instead of one per entry). Error messages identify the field or index rather than echoing the raw value, so a very long name or number cannot inflate a single error message. A limit on the overall request body size is expected to be enforced by the reverse proxy or gateway in front of the application, not by the application itself.
+3. If horses tie (have the same total time), the ranking uses their original order in `startList`.
+4. `baseSpeed`'s unit isn't stated, so it's assumed to be meters per second, matching the loop length's meters. Doesn't affect correctness either way, since only relative ranking matters.
+5. `numberOfLoops`, each participant's `lane`, and each participant's `baseSpeed` must positive.
+6. No two participants can have the same lane, and no two participants can have the same name.
+7. The request can have at most 100 participants and at most 100 loops. These bounds are large enough for any realistic input
