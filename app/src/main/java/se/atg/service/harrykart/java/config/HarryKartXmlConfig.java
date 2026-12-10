@@ -3,6 +3,8 @@ package se.atg.service.harrykart.java.config;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.ValidationEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpInputMessage;
@@ -24,6 +26,7 @@ import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -49,8 +52,12 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
 
     private static class HarryKartXmlReader extends AbstractHttpMessageConverter<HarryKartType> {
 
+        private static final Logger log = LoggerFactory.getLogger(HarryKartXmlReader.class);
         private static final QName ROOT = new QName("harryKart");
         private static final String MALFORMED_XML = "The request body must contain well-formed XML.";
+        private static final long MAX_BODY_BYTES = 1_048_576L;
+        private static final String BODY_TOO_LARGE = "Request body exceeds the maximum allowed size of "
+                + MAX_BODY_BYTES + " bytes.";
 
         private final JAXBContext context;
         private final Schema schema;
@@ -74,6 +81,11 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
         @Override
         protected HarryKartType readInternal(Class<? extends HarryKartType> type, HttpInputMessage input)
                 throws IOException {
+            Long contentLength = input.getHeaders().getContentLength();
+            if (contentLength != null && contentLength > MAX_BODY_BYTES) {
+                throw new HarryKartValidationException(List.of(BODY_TOO_LARGE));
+            }
+
             AtomicReference<String> validationError = new AtomicReference<>();
             try {
                 XMLStreamReader xml = createXmlReader(input);
@@ -85,6 +97,8 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
                 } finally {
                     closeQuietly(xml);
                 }
+            } catch (BodyTooLargeException exception) {
+                throw new HarryKartValidationException(List.of(BODY_TOO_LARGE), exception);
             } catch (JAXBException | XMLStreamException exception) {
                 String message = validationError.get();
                 throw new HarryKartValidationException(List.of(message == null ? MALFORMED_XML : message), exception);
@@ -97,11 +111,12 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
             factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
             factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
 
+            InputStream body = new BoundedInputStream(input.getBody(), MAX_BODY_BYTES);
             MediaType contentType = input.getHeaders().getContentType();
             var charset = contentType == null ? null : contentType.getCharset();
             return charset == null
-                    ? factory.createXMLStreamReader(input.getBody())
-                    : factory.createXMLStreamReader(input.getBody(), charset.name());
+                    ? factory.createXMLStreamReader(body)
+                    : factory.createXMLStreamReader(body, charset.name());
         }
 
         private static void requireRaceRoot(XMLStreamReader xml) throws XMLStreamException {
@@ -134,7 +149,8 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
         private static void closeQuietly(XMLStreamReader xml) {
             try {
                 xml.close();
-            } catch (XMLStreamException ignored) {
+            } catch (XMLStreamException exception) {
+                log.warn("Failed to close XML stream reader", exception);
             }
         }
 
@@ -154,6 +170,51 @@ public class HarryKartXmlConfig implements WebMvcConfigurer {
         @Override
         protected void writeInternal(HarryKartType race, HttpOutputMessage output) {
             throw new UnsupportedOperationException();
+        }
+
+        private static final class BodyTooLargeException extends RuntimeException {
+        }
+
+        private static final class BoundedInputStream extends InputStream {
+
+            private final InputStream delegate;
+            private final long maxBytes;
+            private long bytesRead;
+
+            BoundedInputStream(InputStream delegate, long maxBytes) {
+                this.delegate = delegate;
+                this.maxBytes = maxBytes;
+            }
+
+            @Override
+            public int read() throws IOException {
+                int b = delegate.read();
+                if (b != -1) {
+                    countAndCheck(1);
+                }
+                return b;
+            }
+
+            @Override
+            public int read(byte[] buffer, int offset, int length) throws IOException {
+                int read = delegate.read(buffer, offset, length);
+                if (read > 0) {
+                    countAndCheck(read);
+                }
+                return read;
+            }
+
+            @Override
+            public void close() throws IOException {
+                delegate.close();
+            }
+
+            private void countAndCheck(int read) {
+                bytesRead += read;
+                if (bytesRead > maxBytes) {
+                    throw new BodyTooLargeException();
+                }
+            }
         }
     }
 }

@@ -90,6 +90,12 @@ class HarryKartXmlValidationTest {
                 "powerUps must contain exactly one loop for each of [1, 2]");
     }
 
+    @Test
+    void rejectsOversizedBody() throws Exception {
+        String oversized = "<harryKart><!--" + "A".repeat(1_100_000) + "--></harryKart>";
+        rejects(oversized, "Request body exceeds the maximum allowed size of 1048576 bytes.");
+    }
+
     private void rejects(String xml, String messageStart) throws Exception {
         play(xml)
                 .andExpect(status().isBadRequest())
@@ -99,7 +105,7 @@ class HarryKartXmlValidationTest {
     }
 
     private ResultActions play(String xml) throws Exception {
-        return mvc.perform(post("/api/play").contentType(MediaType.APPLICATION_XML).content(xml));
+        return mvc.perform(post("/java/api/play").contentType(MediaType.APPLICATION_XML).content(xml));
     }
 
     private static String sample() throws IOException {

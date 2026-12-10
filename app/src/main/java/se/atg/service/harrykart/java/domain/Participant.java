@@ -1,24 +1,24 @@
 package se.atg.service.harrykart.java.domain;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 
-public record Participant(String name, double baseSpeedInMetersPerSecond, List<Double> powerUpsByLoop) {
+public record Participant(String name, BigInteger baseSpeedInMetersPerSecond, List<BigInteger> powerUpsByLoop) {
 
-    public Optional<Double> totalTime(int numberOfLoops, double loopLengthMeters) {
-        double speed = baseSpeedInMetersPerSecond;
-        double totalTime = 0.0;
+    public Optional<Fraction> totalTime(int numberOfLoops, BigInteger loopLengthMeters) {
+        BigInteger speed = baseSpeedInMetersPerSecond;
+        Fraction totalTime = Fraction.ZERO;
         for (int i = 0; i < numberOfLoops; i++) {
-            if (speed <= 0) return Optional.empty();
+            if (speed.signum() <= 0) return Optional.empty();
 
-            totalTime += loopLengthMeters / speed;
-            speed += powerUpAt(i);
+            totalTime = totalTime.plus(new Fraction(loopLengthMeters, speed));
+            speed = speed.add(powerUpAt(i));
         }
         return Optional.of(totalTime);
-
     }
 
-    private double powerUpAt(int index) {
-        return index < powerUpsByLoop.size() ? powerUpsByLoop.get(index) : 0.0;
+    private BigInteger powerUpAt(int index) {
+        return index < powerUpsByLoop.size() ? powerUpsByLoop.get(index) : BigInteger.ZERO;
     }
 }

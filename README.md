@@ -132,9 +132,9 @@ The rest of this document describes this implementation. It covers how to build 
 
 ## Project structure
 
-This project is a multi-module Maven build. The `app` module is the Spring Boot application itself (`harry-kart-app`), built in Java 21, and it exposes `POST /api/play`. The `blackbox-tests` module (`harry-kart-blackbox-tests`) contains end-to-end tests that start the real application as a separate process and send it requests over HTTP.
+This project is a multi-module Maven build. The `app` module is the Spring Boot application itself (`harry-kart-app`), built in Java 21, and it exposes `POST /java/api/play`, matching the entry point named in the assignment above. The `blackbox-tests` module (`harry-kart-blackbox-tests`) contains end-to-end tests that start the real application as a separate process and send it requests over HTTP.
 
-The build requires Java 21 and Maven. The implementation does not use Kotlin anywhere. JAXB code generation from the input and output XSDs only produces Java, so the implementation uses a single language throughout.
+The build requires Java 21 and Maven.
 
 ## Build
 
@@ -172,7 +172,7 @@ To run the API with Docker, see [Docker](#docker) below.
 After the API starts, it listens on port 8080. Send a request like this:
 
 ```bash
-curl -X POST http://localhost:8080/api/play \
+curl -X POST http://localhost:8080/java/api/play \
   -H "Content-Type: application/xml" \
   --data-binary @app/src/main/resources/input_0.xml
 ```
@@ -242,28 +242,14 @@ Workflow:
 
 This section lists the interpretive choices made where the specification above did not state a rule. It also lists validation rules added beyond what the XSD states structurally.
 
-### Race logic
-
-1. The total time for a horse is the sum, over every loop, of `1000 / speed during that loop`. A power-up or power-down applies at the end of a loop, and it changes the speed for the whole next loop. The speed changes as a step between loops, not gradually during a loop.
-2. If a horse's speed drops to zero or below at the start of a loop, the horse cannot move anymore. The implementation treats the horse as not finishing the race, and excludes it from the ranking. This is not an error, and the horse does not get an infinite time.
-3. If fewer than 3 horses finish, `ranking` has fewer than 3 entries. If no horse finishes, `ranking` is an empty array.
-4. If horses tie (have the same total time), the ranking uses their original order in `startList`. The specification does not state a rule for ties, and none of the three examples above have a tie.
-5. The specification does not state a unit for the base speed. The only unit in the specification is "1000 meters" for the loop length. This does not affect correctness. The task only asks for a relative ranking, and the same unit on every horse's speed cannot change the relative order. However, `baseSpeed` is documented in `input.xsd` as meters per second. The code names it `baseSpeedInMetersPerSecond`, to match the unit of the loop length.
-
-### Validation rules
-
-These rules are enforced in `HarryKartRequestValidator`, in addition to the structural XML-schema validation against `input.xsd`.
-
-6. `numberOfLoops`, each participant's `lane`, and each participant's `baseSpeed` must be strictly positive. The value of a power-up or power-down can be negative. A negative value is how a slow-down works.
-7. Each participant's `name` must not be blank.
-8. No two participants can have the same lane, and no two participants can have the same name.
-9. The request can have at most 100 participants and at most 100 loops. Each lane number and each loop number can be at most 100. These limits keep the worst-case request size bounded. The XSD itself has no upper bound.
-10. `powerUps` must contain exactly `numberOfLoops − 1` loop entries. No two of these entries can have the same loop number.
-11. Each loop's lane entries must match the full set of declared participant lanes exactly. A loop cannot be missing a lane, cannot contain a lane number that does not exist, and cannot repeat a lane number.
-12. The application makes sure that the request matches the schema, before it runs any of the rules above. This schema check is real JAXB/XSD validation against `input.xsd`, and it includes hardening against XXE and DTD attacks. If the request has a structural problem, such as the wrong type or a missing required element or attribute, the application rejects it. It uses a generic schema-violation message. The rules above produce a separate, specific message for each field instead.
-
-### Known, disclosed gaps
-
-These are gaps that the implementation judged to be low-value or unusual to check. They are not silently ignored.
-
-13. The implementation does not separately check for duplicate singular top-level elements, for example two `<numberOfLoops>` elements. It also does not separately check the order of elements. Schema validation already enforces both of these.
+1. If a horse's speed drops to zero or below at the start of a loop, the horse cannot move anymore. The implementation treats the horse as not finishing the race, and excludes it from the ranking. This is not an error, and the horse does not get an infinite time.
+2. If fewer than 3 horses finish, `ranking` has fewer than 3 entries. If no horse finishes, `ranking` is an empty array.
+3. If horses tie (have the same total time), the ranking uses their original order in `startList`. The specification does not state a rule for ties, and none of the three examples above have a tie.
+4. The specification does not state a unit for the base speed. The only unit in the specification is "1000 meters" for the loop length. This does not affect correctness. The task only asks for a relative ranking, and the same unit on every horse's speed cannot change the relative order. However, `baseSpeed` is documented in `input.xsd` as meters per second. The code names it `baseSpeedInMetersPerSecond`, to match the unit of the loop length.
+5. `numberOfLoops`, each participant's `lane`, and each participant's `baseSpeed` must be strictly positive. The value of a power-up or power-down can be negative. A negative value is how a slow-down works.
+6. Each participant's `name` must not be blank.
+7. No two participants can have the same lane, and no two participants can have the same name.
+8. The request can have at most 100 participants and at most 100 loops. Each lane number and each loop number can be at most 100. Each participant's `baseSpeed`, and each power-up or power-down value, must be at most 1,000,000 in magnitude. These limits keep the worst-case request size and computation bounded. The XSD itself has no upper bound.
+9. `powerUps` must contain exactly `numberOfLoops − 1` loop entries. No two of these entries can have the same loop number.
+10. Each loop's lane entries must match the full set of declared participant lanes exactly. A loop cannot be missing a lane, cannot contain a lane number that does not exist, and cannot repeat a lane number.
+11. The request body is capped at 1 MiB (1,048,576 bytes), checked before and during parsing. Oversized requests are rejected without building the full request in memory. Validation also stops checking each individual participant, loop, or lane once the collection itself is already over its count limit, and the final list of validation errors is capped at 50 entries. Together, these bound the memory and response size for a request that is many times larger than any valid one.

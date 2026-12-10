@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.io.File;
@@ -19,16 +19,19 @@ import static io.restassured.RestAssured.when;
 import static org.hamcrest.Matchers.equalTo;
 
 @ExtendWith(SpringExtension.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@ActiveProfiles("java-test")
 public class HarryKartAppTest {
 
-    private final static URI harryKartApp = URI.create("http://localhost:8181/api/play");
+    @LocalServerPort
+    private int port;
+
+    private URI harryKartApp;
 
     @BeforeAll
     void setUp() {
         RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
+        harryKartApp = URI.create("http://localhost:" + port + "/java/api/play");
     }
 
     @Test
@@ -38,7 +41,9 @@ public class HarryKartAppTest {
                 .get(harryKartApp)
         .then()
                 .assertThat()
-                .statusCode(405);
+                .statusCode(405)
+                .and()
+                .header("Allow", equalTo("POST"));
     }
 
     @Test

@@ -17,7 +17,7 @@ import se.atg.service.harrykart.java.validation.HarryKartRequestValidator;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/java/api")
 public class HarryKartController {
 
     private final HarryKartRequestValidator harryKartRequestValidator;

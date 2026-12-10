@@ -12,6 +12,7 @@ import se.atg.service.harrykart.java.domain.HarryKartResponseMapper;
 import se.atg.service.harrykart.java.generated.ErrorResponseType;
 
 import java.util.List;
+import java.util.Objects;
 
 @RestControllerAdvice
 public class HarryKartExceptionHandler {
@@ -38,8 +39,9 @@ public class HarryKartExceptionHandler {
     public ResponseEntity<ErrorResponseType> handleUnexpectedError(Exception exception) {
         if (exception instanceof ErrorResponse errorResponse) {
             return ResponseEntity.status(errorResponse.getStatusCode())
+                    .headers(errorResponse.getHeaders())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(harryKartResponseMapper.toErrorResponse(List.of(errorResponse.getBody().getDetail())));
+                    .body(harryKartResponseMapper.toErrorResponse(List.of(Objects.requireNonNull(errorResponse.getBody().getDetail()))));
         }
 
         log.error("Unexpected error handling request", exception);
@@ -49,6 +51,7 @@ public class HarryKartExceptionHandler {
     }
 
     private ResponseEntity<ErrorResponseType> badRequest(List<String> errors) {
+        log.debug("Rejecting bad request: {}", errors);
         return ResponseEntity.badRequest()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(harryKartResponseMapper.toErrorResponse(errors));

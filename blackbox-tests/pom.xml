@@ -14,6 +14,11 @@
     <artifactId>harry-kart-blackbox-tests</artifactId>
     <packaging>jar</packaging>
 
+    <properties>
+        <blackbox.port>18080</blackbox.port>
+        <blackbox.jmx.port>19001</blackbox.jmx.port>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>se.atg.service.harrykart</groupId>
@@ -39,6 +44,10 @@
                 <version>${spring-boot.version}</version>
                 <configuration>
                     <mainClass>se.atg.service.harrykart.java.HarryKartApp</mainClass>
+                    <jmxPort>${blackbox.jmx.port}</jmxPort>
+                    <systemPropertyVariables>
+                        <server.port>${blackbox.port}</server.port>
+                    </systemPropertyVariables>
                 </configuration>
                 <executions>
                     <execution>
@@ -58,6 +67,11 @@
             <plugin>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <version>3.2.5</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <blackbox.port>${blackbox.port}</blackbox.port>
+                    </systemPropertyVariables>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>

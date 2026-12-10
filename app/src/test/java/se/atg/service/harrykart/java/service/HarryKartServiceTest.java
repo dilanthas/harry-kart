@@ -5,6 +5,7 @@ import se.atg.service.harrykart.java.domain.FinishedParticipant;
 import se.atg.service.harrykart.java.domain.Participant;
 import se.atg.service.harrykart.java.domain.Race;
 
+import java.math.BigInteger;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,10 +18,10 @@ class HarryKartServiceTest {
     void shouldReturnOnlyTopThreeFinishersSortedByTime() {
         // given
         List<Participant> participants = List.of(
-                new Participant("A", 10.0, List.of()),
-                new Participant("B", 20.0, List.of()),
-                new Participant("C", 15.0, List.of()),
-                new Participant("D", 30.0, List.of())
+                new Participant("A", BigInteger.valueOf(10), List.of()),
+                new Participant("B", BigInteger.valueOf(20), List.of()),
+                new Participant("C", BigInteger.valueOf(15), List.of()),
+                new Participant("D", BigInteger.valueOf(30), List.of())
         );
         Race race = new Race(1, participants);
 
@@ -38,9 +39,9 @@ class HarryKartServiceTest {
     void shouldReturnFewerThanThreeWhenFewerParticipantsFinish() {
         // given
         List<Participant> participants = List.of(
-                new Participant("A", 10.0, List.of(-10.0)),
-                new Participant("B", 10.0, List.of(-10.0)),
-                new Participant("C", 10.0, List.of())
+                new Participant("A", BigInteger.valueOf(10), List.of(BigInteger.valueOf(-10))),
+                new Participant("B", BigInteger.valueOf(10), List.of(BigInteger.valueOf(-10))),
+                new Participant("C", BigInteger.valueOf(10), List.of())
         );
         Race race = new Race(2, participants);
 

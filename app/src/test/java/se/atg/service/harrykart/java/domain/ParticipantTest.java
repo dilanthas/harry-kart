@@ -2,6 +2,7 @@ package se.atg.service.harrykart.java.domain;
 
 import org.junit.jupiter.api.Test;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 
@@ -10,25 +11,43 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ParticipantTest {
 
+    private static final BigInteger LOOP_LENGTH_METERS = BigInteger.valueOf(1000);
+
     @Test
     void shouldApplyPowerUpStartingTheNextLoop() {
         // given
-        Participant participant = new Participant("HORSE", 10.0, List.of(5.0));
+        Participant participant = new Participant("HORSE", BigInteger.valueOf(10), List.of(BigInteger.valueOf(5)));
 
         // when
-        Optional<Double> totalTime = participant.totalTime(2, 1000.0);
+        Optional<Fraction> totalTime = participant.totalTime(2, LOOP_LENGTH_METERS);
 
         // then
-        assertEquals(100.0 + 1000.0 / 15.0, totalTime.orElseThrow(), 0.0001);
+        assertEquals(Fraction.of(500, 3), totalTime.orElseThrow());
+    }
+
+    @Test
+    void shouldComputeExactTotalTimeAvoidingDoubleRoundingError() {
+        // given
+        Participant speedsUpThenSlowsDown = new Participant("A", BigInteger.ONE,
+                List.of(BigInteger.ZERO, BigInteger.TWO));
+        Participant slowsDownThenSpeedsUp = new Participant("B", BigInteger.valueOf(3),
+                List.of(BigInteger.valueOf(-2), BigInteger.ZERO));
+
+        // when
+        Fraction timeA = speedsUpThenSlowsDown.totalTime(3, LOOP_LENGTH_METERS).orElseThrow();
+        Fraction timeB = slowsDownThenSpeedsUp.totalTime(3, LOOP_LENGTH_METERS).orElseThrow();
+
+        // then
+        assertEquals(0, timeA.compareTo(timeB));
     }
 
     @Test
     void shouldReturnEmptyWhenSpeedDropsToZeroOrBelow() {
         // given
-        Participant participant = new Participant("HORSE", 10.0, List.of(-10.0));
+        Participant participant = new Participant("HORSE", BigInteger.valueOf(10), List.of(BigInteger.valueOf(-10)));
 
         // when
-        Optional<Double> totalTime = participant.totalTime(2, 1000.0);
+        Optional<Fraction> totalTime = participant.totalTime(2, LOOP_LENGTH_METERS);
 
         // then
         assertTrue(totalTime.isEmpty());

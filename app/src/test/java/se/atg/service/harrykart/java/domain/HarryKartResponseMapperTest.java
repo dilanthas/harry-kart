@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import se.atg.service.harrykart.java.generated.ErrorResponseType;
 import se.atg.service.harrykart.java.generated.RankingResultType;
 
+import java.math.BigInteger;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,8 +17,8 @@ class HarryKartResponseMapperTest {
     void shouldAssignOneBasedPositionsInGivenOrder() {
         // given
         List<FinishedParticipant> finishers = List.of(
-                new FinishedParticipant(new Participant("FIRST", 10.0, List.of()), 100.0),
-                new FinishedParticipant(new Participant("SECOND", 10.0, List.of()), 150.0)
+                new FinishedParticipant(new Participant("FIRST", BigInteger.TEN, List.of()), Fraction.whole(100)),
+                new FinishedParticipant(new Participant("SECOND", BigInteger.TEN, List.of()), Fraction.whole(150))
         );
 
         // when

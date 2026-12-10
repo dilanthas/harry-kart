@@ -16,7 +16,8 @@ import static org.hamcrest.Matchers.equalTo;
 
 class HarryKartBlackboxIT {
 
-    private static final String PLAY_URL = "http://localhost:8080/api/play";
+    private static final String PLAY_URL =
+            "http://localhost:" + System.getProperty("blackbox.port", "8080") + "/java/api/play";
 
     @BeforeAll
     static void setUp() {
@@ -70,7 +71,8 @@ class HarryKartBlackboxIT {
         when()
                 .get(PLAY_URL)
         .then()
-                .statusCode(405);
+                .statusCode(405)
+                .header("Allow", equalTo("POST"));
     }
 
     @Test

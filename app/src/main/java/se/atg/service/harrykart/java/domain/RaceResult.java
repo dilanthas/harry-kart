@@ -7,7 +7,7 @@ public record RaceResult(List<FinishedParticipant> finishers) {
 
     public RaceResult {
         finishers = finishers.stream()
-                .sorted(Comparator.comparingDouble(FinishedParticipant::time))
+                .sorted(Comparator.comparing(FinishedParticipant::time))
                 .toList();
     }
 }
